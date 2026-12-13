@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">DG</string>
+    <string name="live_wallpaper_label">DG AI 3D Live Wallpaper</string>
+    <string name="live_wallpaper_description">Battery-optimized 3D animated live wallpaper with continuous 360-degree orbital depth, dynamic lighting, and Home &amp; Lock Screen support.</string>
+    <string name="accessibility_lock_service_label">DG AI Lock Screen Gesture Helper</string>
+    <string name="accessibility_lock_service_description">Optional user-enabled assistant that performs a lock-screen swipe gesture only when Voice Lock Automation is triggered by you. Never reads or stores PINs, patterns, or biometrics.</string>
+</resources>

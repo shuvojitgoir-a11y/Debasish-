@@ -1,0 +1,235 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated Google user profile, active subscription plan, usage credits, monthly generation counters, and voice consent preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching the document ID" },
+        "email": { "type": "string", "description": "Google account email" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "photoUrl": { "type": "string", "description": "Optional profile avatar URL" },
+        "planId": {
+          "type": "string",
+          "enum": ["free_trial", "starter", "basic", "standard", "plus", "premium", "ultra", "ultimate"],
+          "description": "Active subscription tier ID"
+        },
+        "creditsRemaining": { "type": "integer", "description": "Available AI generation credits" },
+        "monthlyCreditsLimit": { "type": "integer", "description": "Monthly credit allocation for current plan" },
+        "voiceUsedThisMonth": { "type": "integer", "description": "AI voice generations used in active billing period" },
+        "videoUsedThisMonth": { "type": "integer", "description": "AI video generations used in active billing period" },
+        "imageUsedThisMonth": { "type": "integer", "description": "AI image generations used in active billing period" },
+        "chatUsedThisMonth": { "type": "integer", "description": "AI chat generations used in active billing period" },
+        "voiceConsentAccepted": { "type": "boolean", "description": "Explicit user consent for voice generation and audio controls" },
+        "autoRenewEnabled": { "type": "boolean", "description": "Must remain false unless explicitly enabled by user" },
+        "billingPeriodKey": { "type": "string", "description": "Active billing cycle key (YYYY-MM)" },
+        "preferredVoiceId": { "type": "string", "description": "Selected Aarti/DG AI voice persona ID" },
+        "voiceConsentAt": { "type": "string", "format": "date-time", "description": "Timestamp when voice consent was recorded (FieldValue.serverTimestamp())" },
+        "lastPlanConsentAt": { "type": "string", "format": "date-time", "description": "Timestamp of explicit plan confirmation (FieldValue.serverTimestamp())" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Account creation timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": [
+        "userId",
+        "email",
+        "displayName",
+        "planId",
+        "creditsRemaining",
+        "monthlyCreditsLimit",
+        "voiceUsedThisMonth",
+        "videoUsedThisMonth",
+        "imageUsedThisMonth",
+        "chatUsedThisMonth",
+        "voiceConsentAccepted",
+        "autoRenewEnabled",
+        "billingPeriodKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VoiceGeneration": {
+      "title": "VoiceGeneration",
+      "description": "Private user-scoped AI voice generation record and spoken script.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "prompt": { "type": "string", "description": "User prompt for voice generation" },
+        "generatedScript": { "type": "string", "description": "Generated speech script" },
+        "persona": { "type": "string", "description": "Selected voice persona" },
+        "tone": { "type": "string", "description": "Selected voice tone" },
+        "pitch": { "type": "number", "description": "Voice pitch multiplier" },
+        "speed": { "type": "number", "description": "Voice speech rate multiplier" },
+        "creditsUsed": { "type": "integer", "description": "Credits deducted for this generation" },
+        "consentVerified": { "type": "boolean", "description": "Whether explicit voice consent was verified" },
+        "engine": { "type": "string", "description": "Model/engine used (e.g. Firebase AI Logic gemini-3.8-flash)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "prompt",
+        "generatedScript",
+        "persona",
+        "tone",
+        "pitch",
+        "speed",
+        "creditsUsed",
+        "consentVerified",
+        "engine",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VideoGeneration": {
+      "title": "VideoGeneration",
+      "description": "Private user-scoped AI video generation storyboard and render record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "prompt": { "type": "string", "description": "User video prompt" },
+        "title": { "type": "string", "description": "Generated video title" },
+        "summary": { "type": "string", "description": "Generated concept summary" },
+        "style": { "type": "string", "description": "Visual style" },
+        "aspectRatio": { "type": "string", "description": "Video aspect ratio" },
+        "durationSeconds": { "type": "integer", "description": "Target duration in seconds" },
+        "cameraMotion": { "type": "string", "description": "Camera motion direction" },
+        "lighting": { "type": "string", "description": "Lighting specification" },
+        "status": { "type": "string", "enum": ["COMPLETED", "FAILED"], "description": "Generation status" },
+        "creditsUsed": { "type": "integer", "description": "Credits deducted" },
+        "sceneCount": { "type": "integer", "description": "Number of generated scenes" },
+        "scenesText": { "type": "string", "description": "Formatted scene breakdown text" },
+        "engine": { "type": "string", "description": "AI engine used" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "prompt",
+        "title",
+        "summary",
+        "style",
+        "aspectRatio",
+        "durationSeconds",
+        "cameraMotion",
+        "lighting",
+        "status",
+        "creditsUsed",
+        "sceneCount",
+        "scenesText",
+        "engine",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ImageGeneration": {
+      "title": "ImageGeneration",
+      "description": "Private user-scoped AI image generation log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "prompt": { "type": "string", "description": "Image prompt" },
+        "aspectRatio": { "type": "string", "description": "Selected aspect ratio" },
+        "status": { "type": "string", "enum": ["COMPLETED", "FAILED"], "description": "Generation status" },
+        "creditsUsed": { "type": "integer", "description": "Credits deducted" },
+        "engine": { "type": "string", "description": "AI image model used" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "prompt",
+        "aspectRatio",
+        "status",
+        "creditsUsed",
+        "engine",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CreditTransaction": {
+      "title": "CreditTransaction",
+      "description": "Immutable credit ledger entry per user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "type": {
+          "type": "string",
+          "enum": ["PLAN_GRANT", "VOICE_GEN", "VIDEO_GEN", "IMAGE_GEN", "AI_CHAT", "REFUND"],
+          "description": "Transaction type"
+        },
+        "amountDelta": { "type": "integer", "description": "Positive or negative credit delta" },
+        "balanceAfter": { "type": "integer", "description": "Credit balance after transaction" },
+        "description": { "type": "string", "description": "Human-readable transaction summary" },
+        "planId": { "type": "string", "description": "Active plan ID at time of transaction" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "type",
+        "amountDelta",
+        "balanceAfter",
+        "description",
+        "planId",
+        "createdAt"
+      ]
+    },
+    "SubscriptionRecord": {
+      "title": "SubscriptionRecord",
+      "description": "User-confirmed subscription plan record with explicit consent tracking and autoRenew disabled by default.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "planId": {
+          "type": "string",
+          "enum": ["free_trial", "starter", "basic", "standard", "plus", "premium", "ultra", "ultimate"]
+        },
+        "planName": { "type": "string" },
+        "priceInr": { "type": "integer" },
+        "monthlyCredits": { "type": "integer" },
+        "explicitConsentAccepted": { "type": "boolean" },
+        "autoRenewEnabled": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["ACTIVE", "CANCELLED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "planId",
+        "planName",
+        "priceInr",
+        "monthlyCredits",
+        "explicitConsentAccepted",
+        "autoRenewEnabled",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account, plan tier, credits, usage counters, and voice consent"
+    },
+    "/users/{userId}/voiceGenerations/{genId}": {
+      "schema": { "$ref": "#/entities/VoiceGeneration" },
+      "description": "Private AI voice generations owned by userId"
+    },
+    "/users/{userId}/videoGenerations/{genId}": {
+      "schema": { "$ref": "#/entities/VideoGeneration" },
+      "description": "Private AI video generations owned by userId"
+    },
+    "/users/{userId}/imageGenerations/{genId}": {
+      "schema": { "$ref": "#/entities/ImageGeneration" },
+      "description": "Private AI image generations owned by userId"
+    },
+    "/users/{userId}/creditTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/CreditTransaction" },
+      "description": "Credit ledger entries owned by userId"
+    },
+    "/users/{userId}/subscriptions/{subId}": {
+      "schema": { "$ref": "#/entities/SubscriptionRecord" },
+      "description": "User subscription records with explicit consent owned by userId"
+    }
+  }
+}

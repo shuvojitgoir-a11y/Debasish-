@@ -1,0 +1,285 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTs(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidPlanId(planId) {
+      return planId in ['free_trial', 'starter', 'basic', 'standard', 'plus', 'premium', 'ultra', 'ultimate'];
+    }
+
+    function isValidUserAccount(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() <= 200 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             isValidPlanId(data.planId) &&
+             data.creditsRemaining is int && data.creditsRemaining >= 0 && data.creditsRemaining <= 100000 &&
+             data.monthlyCreditsLimit is int && data.monthlyCreditsLimit > 0 && data.monthlyCreditsLimit <= 100000 &&
+             data.voiceUsedThisMonth is int && data.voiceUsedThisMonth >= 0 && data.voiceUsedThisMonth <= 10000 &&
+             data.videoUsedThisMonth is int && data.videoUsedThisMonth >= 0 && data.videoUsedThisMonth <= 10000 &&
+             data.imageUsedThisMonth is int && data.imageUsedThisMonth >= 0 && data.imageUsedThisMonth <= 10000 &&
+             data.chatUsedThisMonth is int && data.chatUsedThisMonth >= 0 && data.chatUsedThisMonth <= 50000 &&
+             data.voiceConsentAccepted is bool &&
+             data.autoRenewEnabled is bool &&
+             data.billingPeriodKey is string && data.billingPeriodKey.size() >= 6 && data.billingPeriodKey.size() <= 20 &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             (!('preferredVoiceId' in data) || data.preferredVoiceId == null || (data.preferredVoiceId is string && data.preferredVoiceId.size() <= 64)) &&
+             (!('voiceConsentAt' in data) || data.voiceConsentAt == null || isValidTs(data.voiceConsentAt)) &&
+             (!('lastPlanConsentAt' in data) || data.lastPlanConsentAt == null || isValidTs(data.lastPlanConsentAt));
+    }
+
+    function isValidVoiceGeneration(data, userId) {
+      return data.userId == userId &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 500 &&
+             data.generatedScript is string && data.generatedScript.size() >= 1 && data.generatedScript.size() <= 4000 &&
+             data.persona is string && data.persona.size() >= 1 && data.persona.size() <= 80 &&
+             data.tone is string && data.tone.size() >= 1 && data.tone.size() <= 60 &&
+             data.pitch is number && data.pitch >= 0.4 && data.pitch <= 2.5 &&
+             data.speed is number && data.speed >= 0.4 && data.speed <= 2.5 &&
+             data.creditsUsed is int && data.creditsUsed >= 0 && data.creditsUsed <= 100 &&
+             data.consentVerified == true &&
+             data.engine is string && data.engine.size() >= 1 && data.engine.size() <= 64;
+    }
+
+    function isValidVideoGeneration(data, userId) {
+      return data.userId == userId &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 600 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500 &&
+             data.style is string && data.style.size() >= 1 && data.style.size() <= 80 &&
+             data.aspectRatio is string && data.aspectRatio.size() >= 1 && data.aspectRatio.size() <= 40 &&
+             data.durationSeconds is int && data.durationSeconds >= 5 && data.durationSeconds <= 120 &&
+             data.cameraMotion is string && data.cameraMotion.size() >= 1 && data.cameraMotion.size() <= 200 &&
+             data.lighting is string && data.lighting.size() >= 1 && data.lighting.size() <= 200 &&
+             data.status in ['COMPLETED', 'FAILED'] &&
+             data.creditsUsed is int && data.creditsUsed >= 0 && data.creditsUsed <= 200 &&
+             data.sceneCount is int && data.sceneCount >= 1 && data.sceneCount <= 10 &&
+             data.scenesText is string && data.scenesText.size() >= 1 && data.scenesText.size() <= 6000 &&
+             data.engine is string && data.engine.size() >= 1 && data.engine.size() <= 64;
+    }
+
+    function isValidImageGeneration(data, userId) {
+      return data.userId == userId &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 600 &&
+             data.aspectRatio is string && data.aspectRatio.size() >= 1 && data.aspectRatio.size() <= 30 &&
+             data.status in ['COMPLETED', 'FAILED'] &&
+             data.creditsUsed is int && data.creditsUsed >= 0 && data.creditsUsed <= 100 &&
+             data.engine is string && data.engine.size() >= 1 && data.engine.size() <= 64;
+    }
+
+    function isValidCreditTransaction(data, userId) {
+      return data.userId == userId &&
+             data.type in ['PLAN_GRANT', 'VOICE_GEN', 'VIDEO_GEN', 'IMAGE_GEN', 'AI_CHAT', 'REFUND'] &&
+             data.amountDelta is int && data.amountDelta >= -500 && data.amountDelta <= 10000 &&
+             data.balanceAfter is int && data.balanceAfter >= 0 && data.balanceAfter <= 100000 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 200 &&
+             isValidPlanId(data.planId);
+    }
+
+    function isValidSubscriptionRecord(data, userId) {
+      return data.userId == userId &&
+             isValidPlanId(data.planId) &&
+             data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 60 &&
+             data.priceInr is int && data.priceInr >= 0 && data.priceInr <= 5000 &&
+             data.monthlyCredits is int && data.monthlyCredits >= 0 && data.monthlyCredits <= 10000 &&
+             data.explicitConsentAccepted == true &&
+             data.autoRenewEnabled is bool &&
+             data.status in ['ACTIVE', 'CANCELLED'];
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'email', 'displayName', 'planId',
+                         'creditsRemaining', 'monthlyCreditsLimit',
+                         'voiceUsedThisMonth', 'videoUsedThisMonth',
+                         'imageUsedThisMonth', 'chatUsedThisMonth',
+                         'voiceConsentAccepted', 'autoRenewEnabled',
+                         'billingPeriodKey', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'email', 'displayName', 'photoUrl', 'planId',
+                         'creditsRemaining', 'monthlyCreditsLimit',
+                         'voiceUsedThisMonth', 'videoUsedThisMonth',
+                         'imageUsedThisMonth', 'chatUsedThisMonth',
+                         'voiceConsentAccepted', 'autoRenewEnabled',
+                         'billingPeriodKey', 'preferredVoiceId',
+                         'voiceConsentAt', 'lastPlanConsentAt',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserAccount(incoming()) &&
+                       isValidTs(incoming().createdAt) &&
+                       isValidTs(incoming().updatedAt);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserAccount(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTs(incoming().updatedAt) &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'photoUrl', 'preferredVoiceId',
+                           'voiceConsentAccepted', 'voiceConsentAt', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'creditsRemaining', 'voiceUsedThisMonth', 'videoUsedThisMonth',
+                           'imageUsedThisMonth', 'chatUsedThisMonth', 'billingPeriodKey', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'planId', 'creditsRemaining', 'monthlyCreditsLimit',
+                           'voiceUsedThisMonth', 'videoUsedThisMonth',
+                           'imageUsedThisMonth', 'chatUsedThisMonth',
+                           'autoRenewEnabled', 'billingPeriodKey', 'lastPlanConsentAt', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /voiceGenerations/{genId} {
+        allow get: if isOwner(userId) && isValidId(genId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(genId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'prompt', 'generatedScript', 'persona', 'tone',
+                           'pitch', 'speed', 'creditsUsed', 'consentVerified', 'engine',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'prompt', 'generatedScript', 'persona', 'tone',
+                           'pitch', 'speed', 'creditsUsed', 'consentVerified', 'engine',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidVoiceGeneration(incoming(), userId) &&
+                         isValidTs(incoming().createdAt) &&
+                         isValidTs(incoming().updatedAt);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(genId);
+      }
+
+      match /videoGenerations/{genId} {
+        allow get: if isOwner(userId) && isValidId(genId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(genId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'prompt', 'title', 'summary', 'style', 'aspectRatio',
+                           'durationSeconds', 'cameraMotion', 'lighting', 'status',
+                           'creditsUsed', 'sceneCount', 'scenesText', 'engine',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'prompt', 'title', 'summary', 'style', 'aspectRatio',
+                           'durationSeconds', 'cameraMotion', 'lighting', 'status',
+                           'creditsUsed', 'sceneCount', 'scenesText', 'engine',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidVideoGeneration(incoming(), userId) &&
+                         isValidTs(incoming().createdAt) &&
+                         isValidTs(incoming().updatedAt);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(genId);
+      }
+
+      match /imageGenerations/{genId} {
+        allow get: if isOwner(userId) && isValidId(genId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(genId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'prompt', 'aspectRatio', 'status',
+                           'creditsUsed', 'engine', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'prompt', 'aspectRatio', 'status',
+                           'creditsUsed', 'engine', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidImageGeneration(incoming(), userId) &&
+                         isValidTs(incoming().createdAt) &&
+                         isValidTs(incoming().updatedAt);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(genId);
+      }
+
+      match /creditTransactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'type', 'amountDelta', 'balanceAfter',
+                           'description', 'planId', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'type', 'amountDelta', 'balanceAfter',
+                           'description', 'planId', 'createdAt'
+                         ]) &&
+                         isValidCreditTransaction(incoming(), userId) &&
+                         isValidTs(incoming().createdAt);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(txId);
+      }
+
+      match /subscriptions/{subId} {
+        allow get: if isOwner(userId) && isValidId(subId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(subId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'planId', 'planName', 'priceInr', 'monthlyCredits',
+                           'explicitConsentAccepted', 'autoRenewEnabled', 'status',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'planId', 'planName', 'priceInr', 'monthlyCredits',
+                           'explicitConsentAccepted', 'autoRenewEnabled', 'status',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSubscriptionRecord(incoming(), userId) &&
+                         isValidTs(incoming().createdAt) &&
+                         isValidTs(incoming().updatedAt);
+        allow update: if isOwner(userId) &&
+                         isValidId(subId) &&
+                         isValidSubscriptionRecord(incoming(), userId) &&
+                         existing().status != 'CANCELLED' &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTs(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'autoRenewEnabled', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(subId);
+      }
+    }
+  }
+}

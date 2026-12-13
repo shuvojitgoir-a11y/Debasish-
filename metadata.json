@@ -1,0 +1,6 @@
+{
+  "name": "DG",
+  "description": "DG AI Assistant - Clean, fast Android assistant supporting Hindi, English, and Hinglish voice commands with smart action execution.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
